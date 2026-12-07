@@ -1,15 +1,24 @@
 const express = require("express");
-const fs = require("fs");
+const Database = require("better-sqlite3");
 const app = express();
 const PORT = process.env.PORT || 3000;
+
+const db = new Database("secretsanta.db");
+db.pragma("journal_mode = WAL");
+db.exec(`
+  CREATE TABLE IF NOT EXISTS assignments (
+    username TEXT PRIMARY KEY,
+    assigned_person TEXT NOT NULL
+  )
+`);
 
 app.use(express.json());
 app.use(express.static("."));
 
 app.get("/has-picked", (req, res) => {
   try {
-    const data = fs.readFileSync("hasPicked.json", "utf8");
-    res.json(JSON.parse(data));
+    const rows = db.prepare("SELECT username FROM assignments").all();
+    res.json(rows.map((row) => row.username));
   } catch (error) {
     res.json([]);
   }
@@ -17,11 +26,12 @@ app.get("/has-picked", (req, res) => {
 
 app.get("/assignments", (req, res) => {
   try {
-    if (!fs.existsSync("assignments.json")) {
-      fs.writeFileSync("assignments.json", "{}");
+    const rows = db.prepare("SELECT username, assigned_person FROM assignments").all();
+    const assignments = {};
+    for (const row of rows) {
+      assignments[row.username] = row.assigned_person;
     }
-    const data = fs.readFileSync("assignments.json", "utf8");
-    res.json(JSON.parse(data));
+    res.json(assignments);
   } catch (error) {
     res.json({});
   }
@@ -30,27 +40,9 @@ app.get("/assignments", (req, res) => {
 app.post("/add-assignment", (req, res) => {
   try {
     const { username, assignedPerson } = req.body;
-
-    // Update assignments
-    if (!fs.existsSync("assignments.json")) {
-      fs.writeFileSync("assignments.json", "{}");
-    }
-    const assignmentsData = fs.readFileSync("assignments.json", "utf8");
-    const assignments = JSON.parse(assignmentsData);
-    assignments[username] = assignedPerson;
-    fs.writeFileSync("assignments.json", JSON.stringify(assignments));
-
-    // Update hasPicked
-    if (!fs.existsSync("hasPicked.json")) {
-      fs.writeFileSync("hasPicked.json", "[]");
-    }
-    const hasPickedData = fs.readFileSync("hasPicked.json", "utf8");
-    const hasPicked = JSON.parse(hasPickedData);
-    if (!hasPicked.includes(username)) {
-      hasPicked.push(username);
-      fs.writeFileSync("hasPicked.json", JSON.stringify(hasPicked));
-    }
-
+    db.prepare(
+      "INSERT OR REPLACE INTO assignments (username, assigned_person) VALUES (?, ?)"
+    ).run(username, assignedPerson);
     res.json({ success: true });
   } catch (error) {
     res.json({ success: false });
@@ -59,12 +51,7 @@ app.post("/add-assignment", (req, res) => {
 
 app.post("/reset", (req, res) => {
   try {
-    if (fs.existsSync("assignments.json")) {
-      fs.unlinkSync("assignments.json");
-    }
-    if (fs.existsSync("hasPicked.json")) {
-      fs.unlinkSync("hasPicked.json");
-    }
+    db.prepare("DELETE FROM assignments").run();
     res.json({ success: true });
   } catch (error) {
     res.json({ success: false });

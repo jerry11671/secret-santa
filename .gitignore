@@ -1,3 +1,6 @@
 node_modules/
 assignments.json
 hasPicked.json
+secretsanta.db
+secretsanta.db-wal
+secretsanta.db-shm
