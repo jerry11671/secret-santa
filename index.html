@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gift Exchange</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="container">
+      <div class="input-section" id="inputSection">
+        <div class="gift-icon">🎁</div>
+        <h1>It's ⏱️ to<br /><span class="gift-text">gift!</span></h1>
+
+        <div class="input-group">
+          <input type="text" id="usernameInput" placeholder="Enter your name" />
+        </div>
+
+        <div class="button-group">
+          <button id="revealBtn" onclick="revealSecretSanta()" disabled>
+            Who am I gifting?
+          </button>
+        </div>
+      </div>
+
+      <div class="result-card" id="resultCard" style="display: none">
+        <div class="card">
+          <div class="card-content">
+            <img id="personPhoto" src="" alt="" class="person-image" />
+            <h2 id="personName"></h2>
+            <div class="gift-icon">🎁</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="script.js"></script>
+  </body>
+</html>

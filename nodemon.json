@@ -1,0 +1,3 @@
+{
+  "ignore": ["assignments.json", "hasPicked.json", "node_modules/*", "*.gif"]
+}

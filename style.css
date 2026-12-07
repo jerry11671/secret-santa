@@ -1,0 +1,146 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-image: url('gif1.gif');
+    background-size: auto 70%;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.container {
+    text-align: center;
+    max-width: 400px;
+    width: 100%;
+}
+
+
+
+.gift-icon {
+    font-size: 4rem;
+    margin-bottom: 20px;
+}
+
+h1 {
+    color: #333;
+    font-size: 1.8rem;
+    font-weight: 700;
+    margin-bottom: 30px;
+    line-height: 1.2;
+}
+
+.gift-text {
+    color: #e74c3c;
+    font-weight: 800;
+}
+
+.input-group {
+    margin-bottom: 25px;
+}
+
+#usernameInput {
+    width: 100%;
+    padding: 15px 20px;
+    font-size: 1rem;
+    border: 2px solid #e0e0e0;
+    border-radius: 15px;
+    outline: none;
+    transition: border-color 0.3s;
+}
+
+#usernameInput:focus {
+    border-color: #88d8c0;
+}
+
+.button-group {
+    margin-top: 20px;
+}
+
+#revealBtn {
+    background: #e74c3c;
+    color: white;
+    border: none;
+    padding: 15px 40px;
+    font-size: 1rem;
+    font-weight: 600;
+    border-radius: 15px;
+    cursor: pointer;
+    width: 100%;
+    transition: background-color 0.3s;
+}
+
+#revealBtn:hover:not(:disabled) {
+    background: #c0392b;
+}
+
+#revealBtn:disabled {
+    background: #bdc3c7;
+    cursor: not-allowed;
+}
+
+.result-card {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+}
+
+.card {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    height: 100vh;
+}
+
+.person-image {
+    width: 60%;
+    height: auto;
+    border-radius: 15px;
+    margin: 0 auto 30px auto;
+    display: block;
+    object-fit: cover;
+    max-width: 300px;
+}
+
+.card-content h2 {
+    font-size: 4rem;
+    color: #333;
+    margin-bottom: 20px;
+    font-weight: 700;
+}
+
+.card-content p {
+    color: #666;
+    font-size: 0.9rem;
+}
+
+@media (max-width: 480px) {
+    .gift-icon {
+        font-size: 3rem;
+    }
+    
+    h1 {
+        font-size: 1.5rem;
+    }
+    
+    .card-content h2 {
+        font-size: 3rem;
+    }
+}
