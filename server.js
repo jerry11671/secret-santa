@@ -1,60 +1,38 @@
 const express = require("express");
-const Database = require("better-sqlite3");
+const path = require("path");
+const db = require("./db");
 const app = express();
 const PORT = process.env.PORT || 3000;
-
-const db = new Database("secretsanta.db");
-db.pragma("journal_mode = WAL");
-db.exec(`
-  CREATE TABLE IF NOT EXISTS assignments (
-    username TEXT PRIMARY KEY,
-    assigned_person TEXT NOT NULL
-  )
-`);
 
 app.use(express.json());
 app.use(express.static("."));
 
-app.get("/has-picked", (req, res) => {
-  try {
-    const rows = db.prepare("SELECT username FROM assignments").all();
-    res.json(rows.map((row) => row.username));
-  } catch (error) {
-    res.json([]);
-  }
+app.get("/reveal/:token", (req, res) => {
+  res.sendFile(path.join(__dirname, "index.html"));
 });
 
-app.get("/assignments", (req, res) => {
+app.get("/api/reveal/:token", (req, res) => {
   try {
-    const rows = db.prepare("SELECT username, assigned_person FROM assignments").all();
-    const assignments = {};
-    for (const row of rows) {
-      assignments[row.username] = row.assigned_person;
+    const { token } = req.params;
+    const person = db.prepare("SELECT * FROM people WHERE token = ?").get(token);
+
+    if (!person) {
+      return res.status(404).json({ status: "invalid" });
     }
-    res.json(assignments);
-  } catch (error) {
-    res.json({});
-  }
-});
 
-app.post("/add-assignment", (req, res) => {
-  try {
-    const { username, assignedPerson } = req.body;
-    db.prepare(
-      "INSERT OR REPLACE INTO assignments (username, assigned_person) VALUES (?, ?)"
-    ).run(username, assignedPerson);
-    res.json({ success: true });
-  } catch (error) {
-    res.json({ success: false });
-  }
-});
+    if (person.has_picked) {
+      return res.json({ status: "already_picked" });
+    }
 
-app.post("/reset", (req, res) => {
-  try {
-    db.prepare("DELETE FROM assignments").run();
-    res.json({ success: true });
+    db.prepare("UPDATE people SET has_picked = 1 WHERE token = ?").run(token);
+
+    res.json({
+      status: "ok",
+      name: person.assigned_person,
+      photo: person.assigned_photo,
+    });
   } catch (error) {
-    res.json({ success: false });
+    res.status(500).json({ status: "error" });
   }
 });
 

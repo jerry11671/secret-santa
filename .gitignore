@@ -4,3 +4,5 @@ hasPicked.json
 secretsanta.db
 secretsanta.db-wal
 secretsanta.db-shm
+.env
+people.json
