@@ -58,8 +58,8 @@ app.post("/api/request-link", async (req, res) => {
       return res.status(400).json({ status: "error" });
     }
 
-    if (!resend || !process.env.FROM_EMAIL || !process.env.BASE_URL) {
-      console.error("Email is not configured (RESEND_API_KEY/FROM_EMAIL/BASE_URL missing).");
+    if (!resend || !process.env.FROM_EMAIL) {
+      console.error("Email is not configured (RESEND_API_KEY/FROM_EMAIL missing).");
       return res.status(500).json({ status: "error" });
     }
 
@@ -73,19 +73,20 @@ app.post("/api/request-link", async (req, res) => {
       return res.json(generic);
     }
 
-    const baseUrl = process.env.BASE_URL.replace(/\/$/, "");
-    const link = `${baseUrl}/reveal/${person.token}`;
     const to = process.env.TEST_EMAIL_OVERRIDE || person.email;
+    const photoHtml = person.assigned_photo
+      ? `<p><img src="${person.assigned_photo}" alt="${person.assigned_person}" style="max-width:300px;border-radius:15px;" /></p>`
+      : "";
 
     await resend.emails.send({
       from: process.env.FROM_EMAIL,
       to,
-      subject: "🎁 Your Secret Santa link",
+      subject: "🎁 Your Secret Santa assignment",
       html: `
         <p>Hi ${person.name},</p>
-        <p>Here's your private link to find out who you're gifting:</p>
-        <p><a href="${link}">${link}</a></p>
-        <p>This link is just for you — please don't share it.</p>
+        <p>You're gifting: <strong>${person.assigned_person}</strong> 🎁</p>
+        ${photoHtml}
+        <p>This is just for you — please don't share it.</p>
       `,
     });
 

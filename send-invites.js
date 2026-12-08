@@ -22,7 +22,7 @@ try {
 }
 
 if (!NO_EMAIL) {
-  for (const key of ["RESEND_API_KEY", "FROM_EMAIL", "BASE_URL"]) {
+  for (const key of ["RESEND_API_KEY", "FROM_EMAIL"]) {
     if (!process.env[key]) {
       console.error(`Missing ${key} in .env`);
       process.exit(1);
@@ -44,7 +44,6 @@ const rows = runDraw(people);
 
 async function sendEmails() {
   const resend = new Resend(process.env.RESEND_API_KEY);
-  const baseUrl = process.env.BASE_URL.replace(/\/$/, "");
   const testOverride = process.env.TEST_EMAIL_OVERRIDE || null;
   if (testOverride) {
     console.log(`TEST_EMAIL_OVERRIDE is set: all ${rows.length} emails will be sent to ${testOverride} instead of their real recipients.`);
@@ -52,20 +51,22 @@ async function sendEmails() {
   const results = [];
 
   for (const row of rows) {
-    const link = `${baseUrl}/reveal/${row.token}`;
     const to = testOverride || row.email;
+    const photoHtml = row.assigned_photo
+      ? `<p><img src="${row.assigned_photo}" alt="${row.assigned_person}" style="max-width:300px;border-radius:15px;" /></p>`
+      : "";
     try {
       await resend.emails.send({
         from: process.env.FROM_EMAIL,
         to,
         subject: testOverride
-          ? `🎁 [TEST for ${row.name}] Your Secret Santa link`
-          : "🎁 Your Secret Santa link",
+          ? `🎁 [TEST for ${row.name}] Your Secret Santa assignment`
+          : "🎁 Your Secret Santa assignment",
         html: `
           <p>Hi ${row.name},</p>
-          <p>It's time to find out who you're gifting! Click your private link below:</p>
-          <p><a href="${link}">${link}</a></p>
-          <p>This link is just for you — please don't share it.</p>
+          <p>You're gifting: <strong>${row.assigned_person}</strong> 🎁</p>
+          ${photoHtml}
+          <p>This is just for you — please don't share it.</p>
         `,
       });
       results.push({ name: row.name, email: to, ok: true });
