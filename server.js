@@ -3,12 +3,19 @@ const express = require("express");
 const path = require("path");
 const { Resend } = require("resend");
 const db = require("./db");
+const { ensureDraw } = require("./draw");
 const app = express();
 const PORT = process.env.PORT || 3000;
 
 const resend = process.env.RESEND_API_KEY
   ? new Resend(process.env.RESEND_API_KEY)
   : null;
+
+try {
+  ensureDraw();
+} catch (error) {
+  console.error("Failed to auto-seed draw on startup:", error.message);
+}
 
 app.use(express.json());
 app.use(express.static("."));

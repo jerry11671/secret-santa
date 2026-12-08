@@ -1,43 +1,23 @@
 require("dotenv").config();
-const crypto = require("crypto");
-const fs = require("fs");
-const path = require("path");
 const { Resend } = require("resend");
 const db = require("./db");
+const { loadPeople, validatePeople, runDraw } = require("./draw");
 
 const FORCE = process.argv.includes("--force");
 const NO_EMAIL = process.argv.includes("--no-email");
 
-const peoplePath = path.join(__dirname, "people.json");
-if (!fs.existsSync(peoplePath)) {
+const people = loadPeople();
+if (!people) {
   console.error(
-    "Missing people.json. Copy people.example.json to people.json and fill in real emails first.",
+    "No people data found. Add people.json (copy from people.example.json) or set PEOPLE_JSON.",
   );
   process.exit(1);
 }
 
-const people = JSON.parse(fs.readFileSync(peoplePath, "utf8"));
-
-const missing = people.filter(
-  (p) => !p.name || !p.email || !p.email.includes("@"),
-);
-if (missing.length > 0) {
-  console.error("These entries are missing a valid email in people.json:");
-  missing.forEach((p) => console.error(`  - ${p.name || "(no name)"}`));
-  process.exit(1);
-}
-
-const lowerNames = people.map((p) => p.name.toLowerCase());
-const duplicates = [
-  ...new Set(lowerNames.filter((n, i) => lowerNames.indexOf(n) !== i)),
-];
-if (duplicates.length > 0) {
-  console.error("Duplicate names found in people.json:", duplicates);
-  process.exit(1);
-}
-
-if (people.length < 2) {
-  console.error("Need at least 2 people to run a draw.");
+try {
+  validatePeople(people);
+} catch (error) {
+  console.error(error.message);
   process.exit(1);
 }
 
@@ -60,58 +40,7 @@ if (existingCount > 0 && !FORCE) {
   process.exit(1);
 }
 
-// Derangement: shuffle indices until nobody maps to themselves.
-function computeDerangement(count) {
-  const indices = Array.from({ length: count }, (_, i) => i);
-  for (let attempt = 0; attempt < 10000; attempt++) {
-    const shuffled = [...indices];
-    for (let i = shuffled.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-    }
-    const hasFixedPoint = shuffled.some((v, i) => v === indices[i]);
-    if (!hasFixedPoint) return shuffled;
-  }
-  throw new Error("Could not compute a derangement after 10000 attempts");
-}
-
-const assignment = computeDerangement(people.length);
-
-const rows = people.map((person, i) => {
-  const recipient = people[assignment[i]];
-  if (recipient.name.toLowerCase() === person.name.toLowerCase()) {
-    throw new Error(`Derangement failed: ${person.name} was assigned to themself`);
-  }
-  return {
-    token: crypto.randomBytes(16).toString("hex"),
-    name: person.name,
-    email: person.email,
-    photo: person.photo || null,
-    assigned_person: recipient.name,
-    assigned_photo: recipient.photo || null,
-  };
-});
-
-db.exec("DELETE FROM people");
-
-const insert = db.prepare(`
-  INSERT INTO people (token, name, email, photo, assigned_person, assigned_photo, has_picked)
-  VALUES (?, ?, ?, ?, ?, ?, 0)
-`);
-
-const insertAll = db.transaction((rows) => {
-  for (const row of rows) {
-    insert.run(
-      row.token,
-      row.name,
-      row.email,
-      row.photo,
-      row.assigned_person,
-      row.assigned_photo,
-    );
-  }
-});
-insertAll(rows);
+const rows = runDraw(people);
 
 async function sendEmails() {
   const resend = new Resend(process.env.RESEND_API_KEY);
