@@ -10,8 +10,66 @@ async function init() {
     inputSection.innerHTML = `
       <div class="gift-icon">🎁</div>
       <h1>It's ⏱️ to<br /><span class="gift-text">gift!</span></h1>
-      <p>This is a private Secret Santa link. Check your email for yours!</p>
+      <div class="input-group">
+        <input type="email" id="emailInput" placeholder="Enter your email" />
+      </div>
+      <div class="button-group">
+        <button id="sendLinkBtn">Send me my link</button>
+      </div>
     `;
+
+    const emailInput = document.getElementById("emailInput");
+    const sendLinkBtn = document.getElementById("sendLinkBtn");
+
+    const showModal = (message) => {
+      const overlay = document.createElement("div");
+      overlay.className = "modal-overlay";
+      overlay.innerHTML = `
+        <div class="modal-card">
+          <div class="gift-icon">📬</div>
+          <p>${message}</p>
+          <button id="modalCloseBtn">OK</button>
+        </div>
+      `;
+      document.body.appendChild(overlay);
+
+      const close = () => overlay.remove();
+      overlay.querySelector("#modalCloseBtn").addEventListener("click", close);
+      overlay.addEventListener("click", (e) => {
+        if (e.target === overlay) close();
+      });
+    };
+
+    const submitEmail = async () => {
+      const email = emailInput.value.trim();
+      if (!email || !email.includes("@")) {
+        showModal("Please enter a valid email.");
+        return;
+      }
+
+      sendLinkBtn.disabled = true;
+
+      try {
+        const response = await fetch("/api/request-link", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email }),
+        });
+        await response.json().catch(() => ({}));
+        showModal(
+          "If that email is on the list, your link is on its way — check your inbox.",
+        );
+      } catch (error) {
+        showModal("Something went wrong. Please try again.");
+      } finally {
+        sendLinkBtn.disabled = false;
+      }
+    };
+
+    sendLinkBtn.addEventListener("click", submitEmail);
+    emailInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") submitEmail();
+    });
     return;
   }
 

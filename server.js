@@ -1,8 +1,14 @@
+require("dotenv").config();
 const express = require("express");
 const path = require("path");
+const { Resend } = require("resend");
 const db = require("./db");
 const app = express();
 const PORT = process.env.PORT || 3000;
+
+const resend = process.env.RESEND_API_KEY
+  ? new Resend(process.env.RESEND_API_KEY)
+  : null;
 
 app.use(express.json());
 app.use(express.static("."));
@@ -32,6 +38,53 @@ app.get("/api/reveal/:token", (req, res) => {
       photo: person.assigned_photo,
     });
   } catch (error) {
+    res.status(500).json({ status: "error" });
+  }
+});
+
+app.post("/api/request-link", async (req, res) => {
+  const generic = { status: "sent" };
+
+  try {
+    const email = typeof req.body?.email === "string" ? req.body.email.trim() : "";
+    if (!email || !email.includes("@")) {
+      return res.status(400).json({ status: "error" });
+    }
+
+    if (!resend || !process.env.FROM_EMAIL || !process.env.BASE_URL) {
+      console.error("Email is not configured (RESEND_API_KEY/FROM_EMAIL/BASE_URL missing).");
+      return res.status(500).json({ status: "error" });
+    }
+
+    const person = db
+      .prepare("SELECT * FROM people WHERE lower(email) = lower(?)")
+      .get(email);
+
+    // Always return the same generic response whether or not the email
+    // matched, so this endpoint can't be used to find out who is on the list.
+    if (!person) {
+      return res.json(generic);
+    }
+
+    const baseUrl = process.env.BASE_URL.replace(/\/$/, "");
+    const link = `${baseUrl}/reveal/${person.token}`;
+    const to = process.env.TEST_EMAIL_OVERRIDE || person.email;
+
+    await resend.emails.send({
+      from: process.env.FROM_EMAIL,
+      to,
+      subject: "🎁 Your Secret Santa link",
+      html: `
+        <p>Hi ${person.name},</p>
+        <p>Here's your private link to find out who you're gifting:</p>
+        <p><a href="${link}">${link}</a></p>
+        <p>This link is just for you — please don't share it.</p>
+      `,
+    });
+
+    res.json(generic);
+  } catch (error) {
+    console.error("Failed to send reveal link:", error.message);
     res.status(500).json({ status: "error" });
   }
 });

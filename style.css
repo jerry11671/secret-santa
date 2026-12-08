@@ -48,7 +48,7 @@ h1 {
     margin-bottom: 25px;
 }
 
-#usernameInput {
+#emailInput {
     width: 100%;
     padding: 15px 20px;
     font-size: 1rem;
@@ -58,7 +58,7 @@ h1 {
     transition: border-color 0.3s;
 }
 
-#usernameInput:focus {
+#emailInput:focus {
     border-color: #88d8c0;
 }
 
@@ -66,7 +66,7 @@ h1 {
     margin-top: 20px;
 }
 
-#revealBtn {
+#sendLinkBtn {
     background: #e74c3c;
     color: white;
     border: none;
@@ -79,13 +79,58 @@ h1 {
     transition: background-color 0.3s;
 }
 
-#revealBtn:hover:not(:disabled) {
+#sendLinkBtn:hover:not(:disabled) {
     background: #c0392b;
 }
 
-#revealBtn:disabled {
+#sendLinkBtn:disabled {
     background: #bdc3c7;
     cursor: not-allowed;
+}
+
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2000;
+    padding: 20px;
+}
+
+.modal-card {
+    background: white;
+    border-radius: 15px;
+    padding: 30px;
+    max-width: 320px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+}
+
+.modal-card p {
+    color: #333;
+    font-size: 1rem;
+    margin-bottom: 20px;
+}
+
+.modal-card #modalCloseBtn {
+    background: #e74c3c;
+    color: white;
+    border: none;
+    padding: 12px 30px;
+    font-size: 1rem;
+    font-weight: 600;
+    border-radius: 15px;
+    cursor: pointer;
+}
+
+.modal-card #modalCloseBtn:hover {
+    background: #c0392b;
 }
 
 .result-card {

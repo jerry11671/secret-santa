@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node server.js",
     "dev": "nodemon server.js",
-    "invite": "node send-invites.js"
+    "invite": "node send-invites.js",
+    "draw": "node send-invites.js --no-email"
   },
   "dependencies": {
     "better-sqlite3": "^13.2.0",

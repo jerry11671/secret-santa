@@ -6,6 +6,7 @@ const { Resend } = require("resend");
 const db = require("./db");
 
 const FORCE = process.argv.includes("--force");
+const NO_EMAIL = process.argv.includes("--no-email");
 
 const peoplePath = path.join(__dirname, "people.json");
 if (!fs.existsSync(peoplePath)) {
@@ -40,10 +41,12 @@ if (people.length < 2) {
   process.exit(1);
 }
 
-for (const key of ["RESEND_API_KEY", "FROM_EMAIL", "BASE_URL"]) {
-  if (!process.env[key]) {
-    console.error(`Missing ${key} in .env`);
-    process.exit(1);
+if (!NO_EMAIL) {
+  for (const key of ["RESEND_API_KEY", "FROM_EMAIL", "BASE_URL"]) {
+    if (!process.env[key]) {
+      console.error(`Missing ${key} in .env`);
+      process.exit(1);
+    }
   }
 }
 
@@ -113,15 +116,22 @@ insertAll(rows);
 async function sendEmails() {
   const resend = new Resend(process.env.RESEND_API_KEY);
   const baseUrl = process.env.BASE_URL.replace(/\/$/, "");
+  const testOverride = process.env.TEST_EMAIL_OVERRIDE || null;
+  if (testOverride) {
+    console.log(`TEST_EMAIL_OVERRIDE is set: all ${rows.length} emails will be sent to ${testOverride} instead of their real recipients.`);
+  }
   const results = [];
 
   for (const row of rows) {
     const link = `${baseUrl}/reveal/${row.token}`;
+    const to = testOverride || row.email;
     try {
       await resend.emails.send({
         from: process.env.FROM_EMAIL,
-        to: row.email,
-        subject: "🎁 Your Secret Santa link",
+        to,
+        subject: testOverride
+          ? `🎁 [TEST for ${row.name}] Your Secret Santa link`
+          : "🎁 Your Secret Santa link",
         html: `
           <p>Hi ${row.name},</p>
           <p>It's time to find out who you're gifting! Click your private link below:</p>
@@ -129,11 +139,11 @@ async function sendEmails() {
           <p>This link is just for you — please don't share it.</p>
         `,
       });
-      results.push({ name: row.name, email: row.email, ok: true });
+      results.push({ name: row.name, email: to, ok: true });
     } catch (error) {
       results.push({
         name: row.name,
-        email: row.email,
+        email: to,
         ok: false,
         error: error.message,
       });
@@ -148,4 +158,9 @@ async function sendEmails() {
   }
 }
 
-sendEmails();
+if (NO_EMAIL) {
+  console.log(`Draw computed and saved for ${rows.length} people. No emails sent.`);
+  console.log("People can now request their link from the site's homepage with their email.");
+} else {
+  sendEmails();
+}
