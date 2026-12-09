@@ -57,7 +57,7 @@ async function init() {
         });
         await response.json().catch(() => ({}));
         showModal(
-          "If that email is on the list, your link is on its way — check your inbox.",
+          "If that email is on the list, your giftee is on its way — check your inbox.",
         );
       } catch (error) {
         showModal("Something went wrong. Please try again.");
