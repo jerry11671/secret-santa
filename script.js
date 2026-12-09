@@ -14,7 +14,7 @@ async function init() {
         <input type="email" id="emailInput" placeholder="Enter your email" />
       </div>
       <div class="button-group">
-        <button id="sendLinkBtn">Send me my link</button>
+        <button id="sendLinkBtn">Send me my giftee</button>
       </div>
     `;
 
